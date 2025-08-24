@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Kiri’s Journey — Puzzle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --red:#8B0000; --cream:#fff6f6; --cream-deep:#ffe9e9; --soft:#ffffffcf; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: 'Poppins', sans-serif; color: #3b1b1b; overflow: hidden;
+    background: radial-gradient(1200px 700px at 30% 20%, #ffdede, transparent 70%),
+                linear-gradient(140deg, var(--cream), var(--cream-deep));
+    animation: bgShift 18s ease-in-out infinite alternate;
+  }
+  @keyframes bgShift { 0%{background-position:0% 50%}100%{background-position:100% 50%} }
+  body.page-enter { opacity: 0; transform: translateY(10px); }
+  body.page-enter-active { animation: pageIn .7s ease forwards; }
+  @keyframes pageIn { to { opacity:1; transform:translateY(0);} }
+  .page-exit { animation: pageOut .5s ease forwards; }
+  @keyframes pageOut { to { opacity:0; transform:translateY(-10px); filter: blur(2px);} }
+
+  .wrap { height: 100dvh; display: grid; place-items: center; padding: 24px; }
+  .card {
+    background: var(--soft); border: 1px solid #ffe0e0; backdrop-filter: blur(6px);
+    border-radius: 20px; padding: 28px; width: min(720px, 92vw); text-align: center;
+    box-shadow: 0 20px 60px rgba(139,0,0,.09);
+  }
+  h2 { margin: 0 0 6px; font-size: 28px; }
+  .prompt { font-size: 18px; opacity: .85; }
+
+  .word {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 32px; margin: 16px 0 6px;
+  }
+  .wiggle {
+    display: inline-block; min-width: 18px; border-bottom: 2px dashed #f0b0b0;
+    animation: wiggle 1.2s ease-in-out infinite;
+  }
+  @keyframes wiggle {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(2px); }
+  }
+
+  .controls { margin-top: 10px; display: flex; gap: 10px; justify-content: center; }
+  input {
+    padding: 10px 12px; border-radius: 10px; border: 1px solid #ffd1d1; outline: none;
+    font-size: 16px;
+  }
+  .btn {
+    background: var(--red); color: #fff; border: none; padding: 12px 18px; border-radius: 10px;
+    cursor: pointer; font-weight: 600;
+  }
+  .btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
+  .feedback { height: 24px; margin-top: 8px; font-weight: 600; }
+  .success { color: #0f8b3b; }
+  .error { color: #cc1e1e; }
+
+  #time-tracker {
+    position: fixed; right: 16px; bottom: 16px; z-index: 10;
+    background: #ffffffcf; color: var(--red); border-radius: 12px;
+    padding: 8px 12px; font-size: 14px; box-shadow: 0 8px 22px rgba(0,0,0,.08);
+    pointer-events: none;
+  }
+  .trail { position: fixed; width: 10px; height: 10px; border-radius: 50%; pointer-events:none; z-index:20; opacity:.9; animation: trailFade .9s ease-out forwards;}
+  @keyframes trailFade { 0%{transform:translate(-50%,-50%) scale(1);opacity:.9}100%{transform:translate(-50%,-50%) scale(.2);opacity:0}}
+  .particle { position: absolute; width: 6px; height: 6px; border-radius: 50%; background:#ff9aa299; filter: blur(.3px); z-index:1; pointer-events:none; animation: floatUp linear infinite; }
+  @keyframes floatUp { 0%{ transform: translateY(100vh) translateX(0); opacity:.3 } 100%{ transform: translateY(-10vh) translateX(15vw); opacity:0 } }
+</style>
+</head>
+<body class="page-enter">
+<div class="wrap">
+  <div class="card">
+    <h2>🔍 Find the missing word</h2>
+    <div class="prompt">A little warm‑up. Answer with your heart.</div>
+    <div class="word">❤️ <span class="wiggle">_</span>ove</div>
+    <div class="controls">
+      <input id="answer" placeholder="Type here…" autocomplete="off" />
+      <button class="btn" id="submit">Submit</button>
+    </div>
+    <div id="feedback" class="feedback"></div>
+    <a href="emotion.html" id="nextLink" class="btn" style="display:none;margin-top:14px;">Continue</a>
+  </div>
+</div>
+
+<div id="time-tracker">⏳ <span id="time">0:00</span></div>
+
+<script>
+  // Enter animation
+  requestAnimationFrame(()=>document.body.classList.add('page-enter-active'));
+
+  // Guard start time
+  const START_KEY='journeyStart';
+  if(!localStorage.getItem(START_KEY)){ localStorage.setItem(START_KEY, Date.now().toString()); }
+
+  // Time tracker
+  const timeEl=document.getElementById('time');
+  function updateTime(){
+    const start = parseInt(localStorage.getItem(START_KEY)||Date.now(),10);
+    const s = Math.floor((Date.now()-start)/1000);
+    const m = Math.floor(s/60); const ss=(s%60).toString().padStart(2,'0');
+    timeEl.textContent=`${m}:${ss}`;
+  }
+  updateTime(); setInterval(updateTime,1000);
+
+  // Ambient particles
+  for(let i=0;i<30;i++){
+    const p=document.createElement('div');
+    p.className='particle';
+    p.style.left=Math.random()*100+'vw';
+    p.style.animationDuration=(10+Math.random()*14)+'s';
+    p.style.animationDelay=(-Math.random()*10)+'s';
+    document.body.appendChild(p);
+  }
+
+  // Cursor trail
+  let c=0; const colors=['#ff6b6b','#ff9aa2','#ffd1d1','#8B0000'];
+  addEventListener('pointermove',(e)=>{
+    if(++c%2) return;
+    const dot=document.createElement('span'); dot.className='trail';
+    const size=7+Math.random()*9;
+    dot.style.width=size+'px'; dot.style.height=size+'px';
+    dot.style.left=e.clientX+'px'; dot.style.top=e.clientY+'px';
+    const col=colors[Math.floor(Math.random()*colors.length)];
+    dot.style.background=col; dot.style.boxShadow=`0 0 ${Math.max(6,size)}px ${col}66`;
+    document.body.appendChild(dot); setTimeout(()=>dot.remove(),900);
+  });
+
+  // Puzzle logic + emoji burst
+  const input=document.getElementById('answer');
+  const feedback=document.getElementById('feedback');
+  const submit=document.getElementById('submit');
+  const next=document.getElementById('nextLink');
+
+  function burst(x,y){
+    for(let i=0;i<18;i++){
+      const s=document.createElement('div');
+      s.textContent=['❤️','💖','✨','🩷'][Math.floor(Math.random()*4)];
+      s.style.position='fixed'; s.style.left=x+'px'; s.style.top=y+'px';
+      s.style.pointerEvents='none'; s.style.fontSize=(14+Math.random()*14)+'px';
+      s.style.transform=`translate(-50%,-50%)`;
+      s.style.transition='transform .8s ease, opacity .8s ease';
+      document.body.appendChild(s);
+      requestAnimationFrame(()=>{
+        const ang=Math.random()*Math.PI*2;
+        const dist=40+Math.random()*80;
+        s.style.transform=`translate(${Math.cos(ang)*dist}px,${Math.sin(ang)*dist}px)`;
+        s.style.opacity='0';
+      });
+      setTimeout(()=>s.remove(),900);
+    }
+  }
+
+  function check(){
+    const val=(input.value||'').trim().toLowerCase();
+    if(val==='love'){
+      feedback.textContent='✔ Correct!'; feedback.className='feedback success';
+      const rect=submit.getBoundingClientRect();
+      burst(rect.left+rect.width/2, rect.top+rect.height/2);
+      next.style.display='inline-block';
+      submit.disabled=true; input.disabled=true;
+    } else {
+      feedback.textContent='❌ Try again…'; feedback.className='feedback error';
+    }
+  }
+  submit.addEventListener('click', check);
+  input.addEventListener('keydown', (e)=>{ if(e.key==='Enter') check(); });
+
+  // Smooth next nav
+  next.addEventListener('click', (e)=>{
+    e.preventDefault();
+    document.body.classList.add('page-exit');
+    setTimeout(()=>location.href=next.getAttribute('href'),420);
+  });
+</script>
+</body>
+</html>
